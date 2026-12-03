@@ -1,0 +1,181 @@
+==============================================================
+  PYTHON VIRTUAL ENVIRONMENT (venv)
+==============================================================
+
+
+1. WHAT IS A VENV?
+--------------------------------------------------------------
+A venv (virtual environment) creates an isolated workspace for a Python
+project so its packages and dependencies don't conflict with other projects
+or your Linux operating system.
+
+At its core, venv is just a regular folder containing a private copy of
+Python and a pip installer, isolated from the rest of your Linux system.
+
+
+2. SETUP
+--------------------------------------------------------------
+Install venv support:
+
+    sudo apt update && sudo apt install python3-venv
+
+Create the venv:
+
+    python3 -m venv venv
+
+Activate the venv:
+
+    source venv/bin/activate
+
+
+3. WHAT IS INSIDE THE venv FOLDER
+--------------------------------------------------------------
+venv/
+├── bin/           # Executable programs (python, pip, activate)
+├── include/       # C headers for compiling certain packages
+├── lib/           # Where all your pip-installed packages live (site-packages)
+└── pyvenv.cfg     # A small config file pointing to your main system Python
+
+
+4. HOW DOES THIS WORK?
+--------------------------------------------------------------
+When you type a simple word like ls, git, or python and press Enter, Linux
+doesn't know where that program's file lives on your hard drive. Instead of
+searching your entire computer (which would be slow), it checks a pre-defined
+list of folders stored inside the PATH variable.
+
+    echo $PATH
+
+How Linux searches it:
+
+Linux reads this list strictly from left to right:
+    • First, it checks /usr/local/sbin for the program.
+    • If not found, it checks /usr/local/bin.
+    • Next, /usr/sbin, then /usr/bin, and so on.
+    • As soon as it finds the first match, it runs it and stops looking.
+
+
+5. CHECK WHERE A COMMAND ACTUALLY LIVES
+--------------------------------------------------------------
+You can ask Linux which exact folder it picked for a command using which:
+
+    which python3
+
+    • Before activate: Outputs /usr/bin/python3 (the global system Python).
+    • After activate:  Outputs /home/youruser/project/venv/bin/python3
+                       (your isolated Python).
+
+
+6. HOW PATH AND LIBRARIES CONNECT WHEN YOU RUN YOUR CODE
+--------------------------------------------------------------
+1. Finding Python (PATH): Because venv/bin is placed at the very front of
+   your PATH, typing python launches venv/bin/python instead of the default
+   system /usr/bin/python.
+
+2. Finding Libraries (sys.path): Once that specific venv/bin/python starts
+   up, Python automatically looks at its own location and sets its internal
+   library search path (sys.path) to look inside
+   venv/lib/python3.x/site-packages instead of the global system library
+   folders.
+
+So instead of taking time to look through all the Python versions and
+libraries on the system, the OS is pointed to one particular version and one
+particular folder.
+
+
+7. HOW DOES THE VENV TELL WHICH PATH TO SEARCH?
+--------------------------------------------------------------
+Two different things find two different items:
+
+    • The OS (shell) finds the python program   -> using PATH
+    • Python itself finds the libraries         -> using sys.path
+
+Step 1 - activate sets PATH:
+    "source venv/bin/activate" runs a small script that
+        - puts venv/bin at the front of PATH
+        - sets the variable VIRTUAL_ENV to the venv folder
+    "deactivate" undoes both.
+
+Step 2 - pyvenv.cfg tells Python it is inside a venv:
+    When venv/bin/python starts, it looks for pyvenv.cfg in the folder above
+    the one it is running from. Finding it, Python knows it is in a venv, so
+    it sets sys.prefix to the venv folder and adds
+    venv/lib/python3.x/site-packages to sys.path (instead of the system
+    site-packages).
+
+This is not stored inside the compiled code:
+    • Compiled code (.pyc files) only holds bytecode. It does not contain the
+      path of any library.
+    • The path is decided at run time, each time Python starts, from where
+      the python program is located and from pyvenv.cfg.
+    • That is why the same code runs with the venv's libraries inside the
+      venv, and with the system's libraries outside it.
+
+You can see the search path yourself:
+
+    python -c "import sys; print(sys.prefix); print(sys.path)"
+
+
+8. IMPORTANT
+--------------------------------------------------------------
+• This only works while the venv is activated. After "deactivate" (or in a
+  new terminal where you did not activate it), PATH goes back to normal and
+  the system Python is used again.
+
+• The code should be run inside the venv. Activate it first
+  (source venv/bin/activate), then run your code and install packages
+  (pip install ...) from that same terminal.
+
+• Activating is a convenience (it sets PATH). Running venv/bin/python
+  directly also uses the venv, because of pyvenv.cfg.
+
+
+9. DOUBT: I DO NOT UNDERSTAND SECTION 7 (explained simply)
+--------------------------------------------------------------
+Think of it as TWO separate searches, done by TWO different workers.
+
+WORKER 1 - the shell/OS: "Which python program should I start?"
+    • You type: python
+    • The shell looks through the folders in PATH, left to right.
+    • activate put venv/bin first, so it finds venv/bin/python first.
+    • Job done. The shell starts that program and is no longer involved.
+
+WORKER 2 - Python itself: "Which folder do I import libraries from?"
+    • Now venv/bin/python is running. Your code says: import numpy
+    • Python looks through its own list of folders called sys.path.
+    • How was sys.path made? When Python started, it asked:
+      "Where am I located?"  ->  /home/you/project/venv/bin/python
+      "Is there a pyvenv.cfg in the folder above bin/?"  ->  YES, venv/pyvenv.cfg
+      "Then I am in a venv, so my libraries are in
+       venv/lib/python3.x/site-packages."
+    • So that folder goes into sys.path, and numpy is imported from there.
+
+Short version:
+    PATH      = how the shell finds the python PROGRAM   (set by activate)
+    sys.path  = how python finds the LIBRARIES           (set by pyvenv.cfg)
+
+
+DOUBT: What does "not stored inside the compiled code" mean?
+    • When you run a .py file, Python converts it to bytecode (.pyc files in
+      __pycache__). This is the "compiled code".
+    • The .pyc only says "import numpy". It does not say WHERE numpy is.
+    • Where numpy comes from is decided later, every time Python starts, by
+      the steps above.
+    • So the same code file can be copied and run anywhere:
+          inside the venv   -> numpy comes from venv/lib/.../site-packages
+          outside the venv  -> numpy comes from the system folders
+      (or fails with ModuleNotFoundError if it is not installed there).
+
+
+TRY IT YOURSELF (see the difference):
+
+    which python3                                   # system python
+    python3 -c "import sys; print(sys.prefix)"      # /usr
+
+    source venv/bin/activate
+
+    which python3                                   # venv/bin/python3
+    python3 -c "import sys; print(sys.prefix)"      # .../venv
+    python3 -c "import sys; print(sys.path)"        # list contains venv/lib/.../site-packages
+
+    deactivate                                      # back to system python

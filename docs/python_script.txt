@@ -1,0 +1,180 @@
+==============================================================
+  HOW A PYTHON SCRIPT WORKS
+  (from typing the command to the code running)
+==============================================================
+
+THE WHOLE FLOW IN ONE VIEW
+--------------------------------------------------------------
+    you type:  python script.py
+          |
+          v
+    1. SHELL      finds the python program        (using PATH)
+          |
+          v
+    2. OS         starts the python program       (a new process)
+          |
+          v
+    3. PYTHON     builds sys.path                 (venv or system)
+          |
+          v
+    4. PYTHON     compiles script.py -> bytecode  (.pyc)
+          |
+          v
+    5. PYTHON VM  runs the bytecode line by line
+          |
+          v
+    6. IMPORT     for each "import x", finds x    (using sys.path)
+
+
+1. THE SHELL FINDS THE PROGRAM
+--------------------------------------------------------------
+The shell (bash) is the program that reads what you type in the terminal.
+
+When you type "python script.py", the shell splits it into:
+    • the command    ->  python
+    • the argument   ->  script.py
+
+The shell does not know where "python" is on the disk. It looks through the
+folders listed in the PATH variable, from left to right, and uses the first
+match:
+
+    echo $PATH
+    which python3          # shows which one it picked
+
+With a venv active, venv/bin is first in PATH, so the venv's python is found.
+
+Some commands are built into the shell itself (cd, echo, source). These do
+not need PATH. "source venv/bin/activate" is one of them: it runs the
+activate script inside your current shell, so it can change your PATH.
+
+
+1b. SHEBANG (when you run a script directly)
+--------------------------------------------------------------
+If the first line of a script is:
+
+    #!/usr/bin/env python3
+
+and the file is executable (chmod +x script.py), you can run it as:
+
+    ./script.py
+
+The OS reads the first line and uses it to decide which program runs the
+file. "env python3" searches PATH for python3, so inside an active venv it
+picks the venv's python.
+
+
+2. THE OS STARTS THE PROGRAM
+--------------------------------------------------------------
+The shell asks the OS to start /path/to/python as a new process and passes
+script.py to it.
+
+    • python is a normal compiled program (written in C). It is called
+      CPython.
+    • It is the Python INTERPRETER. It is not your script. Your script is
+      just a text file that the interpreter reads.
+
+
+3. PYTHON BUILDS sys.path
+--------------------------------------------------------------
+Before it runs your code, Python sets up its list of folders to import from
+(sys.path). In order:
+
+    1. The folder that contains script.py
+    2. The folders in the PYTHONPATH variable (if you set it)
+    3. The standard library (os, sys, json, ...)
+    4. site-packages (where pip installs libraries)
+
+For step 4, Python looks for pyvenv.cfg above its own location:
+    • found      -> venv's site-packages is used
+    • not found  -> the system's site-packages is used
+
+See creating_env.txt for more on this.
+
+
+4. COMPILING: SOURCE CODE -> BYTECODE
+--------------------------------------------------------------
+Python does not run your text directly. It first compiles it.
+
+    script.py  --->  parse  --->  bytecode (instructions for the Python VM)
+
+    • Bytecode is a simple list of small instructions, not machine code.
+    • It is saved in a __pycache__ folder as script.cpython-3x.pyc
+      (only for imported modules, not for the main script you run).
+    • Next time, if the .py file did not change, Python loads the .pyc and
+      skips the compile step. This only makes startup faster.
+    • The .pyc only has instructions. It has no library paths.
+
+See the bytecode yourself:
+
+    python -c "import dis; dis.dis('a = 1 + 2')"
+
+
+5. RUNNING: THE PYTHON VIRTUAL MACHINE (PVM)
+--------------------------------------------------------------
+The PVM is the part of the interpreter that reads the bytecode one
+instruction at a time and does what each one says.
+
+    • This is why Python is called an "interpreted" language: the bytecode
+      is run by another program (the PVM), not directly by the CPU.
+    • Errors appear while it runs. A mistake on line 50 will not show up
+      until the PVM reaches line 50 (syntax errors are the exception, they
+      show up at the compile step, before anything runs).
+
+
+6. HOW "import" WORKS
+--------------------------------------------------------------
+When the PVM reaches:   import numpy
+
+    1. Check sys.modules. If numpy is already loaded, reuse it. Done.
+    2. If not, go through the folders in sys.path in order.
+    3. In each folder, look for numpy/ (a package) or numpy.py.
+    4. First match wins. Python compiles it (or loads its .pyc), runs it
+       once, and stores it in sys.modules.
+    5. No match anywhere -> ModuleNotFoundError.
+
+Because the FIRST match wins, the order of sys.path matters. This is why a
+file in your project folder named the same as a library (for example
+random.py) can break your imports: your folder is first in sys.path.
+
+See it in action:
+
+    python -c "import sys; print(sys.path)"
+    python -v -c "import json" 2>&1 | head -30     # shows every lookup
+
+
+7. WHERE pip FITS IN
+--------------------------------------------------------------
+    pip install numpy
+
+    • pip is also found through PATH. So the venv's pip is used when the
+      venv is active.
+    • It downloads the package and copies it into that Python's
+      site-packages.
+    • Later, "import numpy" finds it there through sys.path.
+
+Safest way to be sure pip matches your python:
+
+    python -m pip install numpy
+
+
+SUMMARY
+--------------------------------------------------------------
+    PATH        shell uses it to find the python PROGRAM
+    shebang     decides which program runs a script run as ./script.py
+    interpreter CPython, a compiled C program that runs your script
+    sys.path    Python uses it to find LIBRARIES when you import
+    bytecode    compiled form of your code (.pyc), no library paths in it
+    PVM         runs the bytecode instruction by instruction
+    site-packages  where pip puts libraries
+    pyvenv.cfg  tells Python it is in a venv, so it uses the venv's folders
+
+
+QUICK EXPERIMENTS
+--------------------------------------------------------------
+    which python3
+    python3 -c "import sys; print(sys.executable)"
+    python3 -c "import sys; print(sys.path)"
+    python3 -c "import dis; dis.dis('a = 1 + 2')"
+    python3 -v -c "import json" 2>&1 | head -30
+
+Run them once without the venv and once with it active, and compare.
