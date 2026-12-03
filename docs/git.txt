@@ -1,0 +1,154 @@
+==============================================================
+  GIT NOTES
+  (the steps used to set up this repo and push the docs branch)
+==============================================================
+
+
+1. source .../venv/bin/activate
+--------------------------------------------------------------
+This has nothing to do with git. It turns on your Python virtual
+environment (that's the (venv) in the prompt).
+
+
+2. git init
+--------------------------------------------------------------
+Turns your folder into a git repository by creating a hidden .git/ folder
+where git stores all history. Run it once per project, at the start.
+
+
+3. git remote add origin https://github.com/...
+--------------------------------------------------------------
+Tells git where the GitHub copy lives. origin is just the nickname for that
+URL. Run it once, after you create the repo on GitHub.
+
+
+4. git switch -c docs
+--------------------------------------------------------------
+Creates a new branch called docs and moves you onto it. A branch is a
+separate line of work, so changes here don't touch other branches.
+
+
+5. git remote -v
+--------------------------------------------------------------
+Just a check. It shows which URL origin points to. Nothing changes.
+
+
+6. git add docs/
+--------------------------------------------------------------
+Puts everything in the docs/ folder into the staging area, meaning
+"include this in my next commit."
+
+
+7. git commit "..."                                      (FAILED)
+--------------------------------------------------------------
+You forgot -m, so git thought your text was a filename.
+
+
+8. git commit -m "docs branch "
+--------------------------------------------------------------
+Saves a snapshot of everything staged into your local history, with that
+message. The c555b7e is the commit's ID. root-commit means it's the first
+commit in the repo.
+
+
+9. git push                                              (FAILED)
+--------------------------------------------------------------
+Tried to upload to GitHub, but the docs branch doesn't exist there yet, so
+git didn't know where to send it.
+
+
+10. FIX: git push -u origin docs
+--------------------------------------------------------------
+This creates the docs branch on GitHub, uploads your commit, and links your
+local branch to it (-u means "set upstream"). After this, plain git push
+works on this branch.
+
+
+==============================================================
+  HOW DOES GIT CONNECT TO THE ONLINE REPO?
+==============================================================
+
+git remote -v does NOT connect anything. It only shows (lists) the
+connection that is already saved. Nothing changes and nothing goes online.
+
+
+WHAT A "REMOTE" REALLY IS
+--------------------------------------------------------------
+A remote is just a saved name + URL, stored in the file .git/config:
+
+    [remote "origin"]
+        url = https://github.com/...
+        fetch = +refs/heads/*:refs/remotes/origin/*
+
+There is no permanent live connection. Git only goes online at the moment
+you run a command that needs it (clone, fetch, pull, push).
+
+
+TWO WAYS TO GET THE CONNECTION
+--------------------------------------------------------------
+A. Start from the online repo:   git clone https://github.com/...
+
+    • Downloads the whole repo and its history into a new folder.
+    • Automatically does git init for you.
+    • Automatically adds the remote named origin with that URL.
+    • So after a clone you do NOT run git remote add.
+
+B. Start from a local folder (what we did in this project):
+
+    git init
+    git remote add origin https://github.com/...
+
+    • git init makes the local repo.
+    • git remote add saves the name + URL by hand.
+    • Both ways end with the same result: origin saved in .git/config.
+
+
+WHICH COMMANDS ACTUALLY TALK TO THE ONLINE REPO
+--------------------------------------------------------------
+    git clone    download a repo (also creates origin)
+    git fetch    download new commits, without changing your files
+    git pull     fetch + merge into your current branch
+    git push     upload your commits
+
+Commands that stay on your computer only:
+
+    git add, git commit, git switch, git status, git log, git remote -v
+
+
+HOW GITHUB KNOWS IT IS YOU
+--------------------------------------------------------------
+The URL decides how you log in:
+
+    https://github.com/user/repo.git    asks for username + token
+                                        (a Personal Access Token, not your
+                                        password)
+    git@github.com:user/repo.git        uses your SSH key
+
+Change the URL of an existing remote:
+
+    git remote set-url origin <new-url>
+
+
+CHECKING THE CONNECTION
+--------------------------------------------------------------
+    git remote -v          shows the saved URL (offline, just reads config)
+    git ls-remote origin   really contacts GitHub; works only if the URL
+                           and login are right
+
+
+==============================================================
+  REMEMBER (quick reference)
+==============================================================
+
+git remote add origin <url>
+    • This is the command that CONNECTS the local repo to the online repo.
+    • It saves the URL under the name "origin" in .git/config.
+    • git clone already does this for you automatically.
+    • It does not go online. Git only goes online on fetch, pull or push.
+    • (Not "git add origin". git add is a different command that stages
+      files.)
+
+git remote -v
+    • This only SHOWS the saved connection (name + URL).
+    • It changes nothing and does not go online.
+    • Use it to check that origin points to the right URL.
