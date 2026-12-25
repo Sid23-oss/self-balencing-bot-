@@ -1,0 +1,29 @@
+Requirements for the logging module
+Functional
+
+One entry point: a single setup function that the program calls once at startup.
+Named loggers: every other module gets its own logger by name and never configures anything. Only the entry point calls setup.
+Two outputs:
+Console at INFO and above, so it stays readable.
+File at DEBUG and above, so it holds the detail.
+Format: each line has the time, level, module name and message.
+File location: logs/ at the project root, found reliably no matter which directory you run from.
+File naming: include the run's timestamp, so each run has its own file.
+Rotation: limit file size and keep a few old files.
+Configurable level: the console level can be changed through a parameter with a sensible default.
+Non-functional
+9. Idempotent: calling setup twice never duplicates messages.
+10. Creates the folder: if logs/ doesn't exist, the setup creates it and doesn't crash.
+11. No side effects on import: importing the module must not start logging or create files. Only calling the function does.
+12. No dependencies: standard library only.
+13. Documented: a docstring on the setup function saying what it does and what its parameters mean.
+
+Acceptance tests
+Write these as real pytest tests when you set up tests, or as a scratch script first:
+
+Console shows INFO but not DEBUG. The file shows both.
+A message logged from a module named a and one from b show the right names.
+Calling setup twice gives one line per message, not two.
+The log file is created even if logs/ is deleted first.
+Running from a different working directory still writes to the project's logs/.
+Importing the module alone creates nothing.

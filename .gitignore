@@ -1,0 +1,10 @@
+# Python virtual environment (recreate it with: python3 -m venv venv)
+venv/
+
+# Python compiled files
+__pycache__/
+*.pyc
+
+# Editor files
+.vscode/
+.idea/

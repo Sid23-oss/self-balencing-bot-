@@ -152,3 +152,224 @@ git remote -v
     • This only SHOWS the saved connection (name + URL).
     • It changes nothing and does not go online.
     • Use it to check that origin points to the right URL.
+
+
+==============================================================
+  WHAT EACH COMMAND TAKES
+==============================================================
+
+    Command       Takes              Example
+    -----------   ----------------   ------------------------------------
+    git add       a file or folder   git add docs/git.txt
+    git commit    a message          git commit -m "add git notes"
+    git push      a branch           git push -u origin docs
+
+Notes:
+    • git commit needs -m before the message. Without it, git thinks the
+      text is a filename (see step 7).
+    • git push is written as: git push <remote> <branch>. In the example,
+      origin is the remote and docs is the branch.
+
+
+==============================================================
+  COMMITS AND HISTORY
+==============================================================
+
+WHAT IS A SNAPSHOT?
+--------------------------------------------------------------
+A snapshot is a complete record of what every file in your project looks
+like at one exact moment in time.
+
+A git commit saves a permanent snapshot of your staged project changes to
+your local Git repository, acting like a save point in a project timeline.
+
+
+WHAT A COMMIT ACTUALLY DOES
+--------------------------------------------------------------
+• Captures a Snapshot.
+  Instead of just storing a list of line-by-line edits, Git records the
+  exact state of all your staged files at that moment.
+
+• Records Metadata.
+  Every commit logs who made the change, when it happened, a unique ID
+  (SHA hash), and a pointer to the previous commit so Git can build a
+  project history.
+
+• Attaches a Message.
+  It requires a short description explaining why or what you changed,
+  making it easy for you and your team to understand the project's
+  evolution.
+
+• Updates Your Branch.
+  It moves your current branch pointer forward to this new snapshot while
+  keeping your changes strictly on your local machine until you run
+  git push.
+
+
+WHY COMMITS AND HISTORY MATTER
+--------------------------------------------------------------
+Commits and history matter because they give you a safety net, a record,
+and a way to work with others.
+
+1. Undo mistakes
+   Each commit is a saved checkpoint. If you break something, you can go
+   back.
+
+2. Find what broke and when
+   Say your bot was balancing fine on Monday and falls over on Friday.
+   History lets you see what changed in between.
+
+3. Check who made a change, and why
+   Every commit has the author, the date and the message, so you can see
+   who made the change and why it was made.
+
+
+COMMANDS TO USE THE HISTORY
+--------------------------------------------------------------
+    See the list of commits:
+
+        git log
+        git log --oneline
+
+    See what one commit changed (use the ID from git log):
+
+        git show <commit-id>
+
+    See what changed between two commits:
+
+        git diff <old-id> <new-id>
+
+    See who changed each line of a file, and in which commit:
+
+        git blame docs/git.txt
+
+    Undo a commit by making a new commit that reverses it
+    (safe, the history is kept):
+
+        git revert <commit-id>
+
+    Bring one file back to how it was in an older commit:
+
+        git restore --source <commit-id> docs/git.txt
+
+
+==============================================================
+  WHAT IS GIT HISTORY?
+==============================================================
+
+Git history is the full list of commits in a repo, in order, from the
+first commit to the latest one.
+
+    • Each commit is a snapshot (see "Commits and history" above).
+    • Each commit points to the commit before it (its parent). Following
+      these pointers backwards builds the history, like a chain:
+
+          A <---- B <---- C <---- D        (D is the latest commit)
+        first                      ^
+        commit                     branch pointer (e.g. docs)
+
+    • A branch is only a pointer to one commit in this chain. When you
+      commit, the pointer moves forward to the new commit.
+    • The history is stored in the hidden .git/ folder (see git init).
+    • History lives on your computer. It reaches GitHub only when you run
+      git push, and you get other people's history with git pull.
+
+See the history:
+
+    git log --oneline
+    git log --oneline --graph --all      (shows the branches as a drawing)
+
+
+==============================================================
+  NORMAL BRANCH vs ORPHAN BRANCH
+==============================================================
+
+NORMAL BRANCH
+--------------------------------------------------------------
+    • Starts from a commit that already exists (usually the one you are on).
+    • Shares the history up to that point with the branch it came from.
+    • Has a parent commit, so it can be merged back easily.
+
+          A <-- B <-- C <-- D            main
+                       \
+                        E <-- F          new-feature
+                  (E's parent is C, so the history is shared)
+
+ORPHAN BRANCH
+--------------------------------------------------------------
+    • Starts with NO parent and NO history. It is a brand new, empty
+      timeline inside the same repo.
+    • Shares nothing with the other branches. Its first commit is a
+      root commit (no parent).
+    • The branch does not really exist until you make the first commit.
+
+          A <-- B <-- C <-- D            main
+
+          X <-- Y                        orphan-branch
+                  (no connection to main at all)
+
+    • Merging it with another branch needs:
+          git merge <branch> --allow-unrelated-histories
+
+DIFFERENCE AT A GLANCE
+--------------------------------------------------------------
+                      Normal branch            Orphan branch
+    ---------------   ----------------------   ------------------------
+    Starts from       an existing commit       nothing (empty)
+    History           shared with parent       completely separate
+    First commit      has a parent             root commit, no parent
+    Files at start    same as the commit       empty (or staged, see note)
+    Merge back        easy                     needs --allow-unrelated-
+                                               histories
+    Used for          features, fixes,         separate content: docs-only
+                      experiments              branch, GitHub Pages
+                                               (gh-pages), a clean start
+
+NOTE: git switch --orphan <name> starts with an empty working folder.
+      git checkout --orphan <name> keeps the old files staged, so you may
+      need to run "git rm -rf ." to clear them.
+
+
+==============================================================
+  HOW TO CREATE A NEW BRANCH
+==============================================================
+
+1. Create and move onto it (most used)
+
+       git switch -c <name>
+       (older way, same result:  git checkout -b <name>)
+
+2. Create it but stay on your current branch
+
+       git branch <name>
+       git switch <name>               (move onto it when ready)
+
+3. Create it from a specific commit or another branch
+
+       git switch -c <name> <commit-id or branch-name>
+
+4. Create an orphan branch (empty, no history)
+
+       git switch --orphan <name>
+       (add your files)
+       git add .
+       git commit -m "first commit"
+
+5. Create it from a branch on GitHub
+
+       git fetch
+       git switch <name>               (git sets it up to follow origin/<name>)
+
+
+WORKING WITH BRANCHES
+--------------------------------------------------------------
+    git branch              list local branches (* = the one you are on)
+    git branch -a           list local and GitHub (remote) branches
+    git switch <name>       move to another branch
+    git push -u origin <name>   upload the new branch to GitHub the first time
+                                (-u links it, after that plain git push works)
+    git merge <name>        bring that branch's commits into your current one
+    git branch -d <name>    delete a branch (only if it is already merged)
+
+Before switching branches, commit your work (or use git stash), so you do
+not lose or mix up changes.

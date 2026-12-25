@@ -1,0 +1,161 @@
+==============================================================
+  DESIGN PATTERNS
+  (what they are and how to choose one)
+==============================================================
+
+
+1. WHAT IS A DESIGN PATTERN?
+--------------------------------------------------------------
+A design pattern is a proven, reusable solution to a problem that keeps
+coming up when writing code.
+
+    • It is NOT a library or a piece of code you copy and paste.
+    • It is an idea, a way of arranging classes and functions, that you
+      write yourself to fit your project.
+    • Each pattern has a name, so people can say "use a Factory" and
+      everyone understands the structure straight away.
+    • Each pattern solves one kind of problem. If you do not have that
+      problem, you do not need that pattern.
+
+
+2. WHY USE THEM?
+--------------------------------------------------------------
+    • You do not have to invent a solution to a problem that has already
+      been solved well.
+    • Code becomes easier to change: adding something new does not mean
+      editing code that already works.
+    • You and your team share the same words for the same ideas.
+
+
+3. THE RULE
+--------------------------------------------------------------
+Notice the problem first, then reach for the pattern.
+
+Do not start with "which pattern can I use here?". Write the code, and when
+you feel a specific pain (copy-pasted code, a growing if/elif chain, one
+change that breaks many places), look for the pattern that fixes that pain.
+Using a pattern with no problem only makes the code more complicated.
+
+
+4. HOW TO CHOOSE A PATTERN
+--------------------------------------------------------------
+If your problem is...                                    The pattern is...
+-------------------------------------------------------  ----------------
+"I want to swap algorithms without changing the rest"    Strategy
+"I want to create an object from a name or config"       Factory
+"Several algorithms share the same steps but differ      Template method
+ in one part"
+"Something should react to events without being tied     Observer
+ to them"
+"This doesn't fit the interface I need"                  Adapter
+
+
+Steps to choose:
+
+    1. Write down the problem in one sentence (what hurts?).
+    2. Find the sentence in the table above that matches it.
+    3. Read about that one pattern and try it on a small piece of code.
+    4. If it makes the code simpler, keep it. If it makes it harder to
+       read, go back to the simple version.
+
+
+5. THE PATTERNS IN THE TABLE
+--------------------------------------------------------------
+
+STRATEGY  -  swap an algorithm without changing the rest
+    Put each algorithm in its own function or class with the same inputs
+    and outputs, then pass the one you want in.
+
+        def pid_controller(error):   ...
+        def pd_controller(error):    ...
+
+        def balance(controller, error):
+            return controller(error)       # balance() does not change
+
+        balance(pid_controller, 0.5)
+        balance(pd_controller, 0.5)
+
+    Use when: you have an if/elif chain choosing between ways of doing the
+    same job.
+
+
+FACTORY  -  create an object from a name or config
+    One function decides which object to build, so the rest of the code
+    does not need to know the class names.
+
+        def make_sensor(kind):
+            if kind == "imu":
+                return ImuSensor()
+            if kind == "ultrasonic":
+                return UltrasonicSensor()
+            raise ValueError(f"unknown sensor: {kind}")
+
+        sensor = make_sensor(config["sensor"])      # kind comes from config
+
+    Use when: the type of object depends on a name, a config file or user
+    input.
+
+
+TEMPLATE METHOD  -  same steps, one part differs
+    A base class holds the fixed order of steps. Child classes fill in only
+    the step that is different.
+
+        class Robot:
+            def run(self):               # the fixed order of steps
+                self.read_sensors()
+                self.decide()
+                self.move()
+
+            def decide(self):            # each child changes only this
+                raise NotImplementedError
+
+    Use when: several classes copy the same steps and only one step is
+    different.
+
+
+OBSERVER  -  react to events without being tied to them
+    The thing that produces events keeps a list of listeners and calls them.
+    It does not know what the listeners do.
+
+        class Sensor:
+            def __init__(self):
+                self.listeners = []
+
+            def subscribe(self, fn):
+                self.listeners.append(fn)
+
+            def new_reading(self, value):
+                for fn in self.listeners:
+                    fn(value)                # sensor does not know who
+
+        sensor.subscribe(log_value)
+        sensor.subscribe(update_display)
+
+    Use when: one event should trigger several different actions, and you
+    want to add or remove actions without editing the event code.
+
+
+ADAPTER  -  this does not fit the interface I need
+    A small wrapper that translates one interface into the one your code
+    expects.
+
+        class NewImuAdapter:
+            def __init__(self, imu):
+                self.imu = imu
+
+            def get_angle(self):             # the name my code expects
+                return self.imu.read_tilt()  # the name the library uses
+
+    Use when: you have a class or library you cannot (or should not)
+    change, and its methods do not match what your code calls.
+
+
+6. QUICK SUMMARY
+--------------------------------------------------------------
+    Strategy         swap the algorithm
+    Factory          build the object
+    Template method  fixed steps, one different part
+    Observer         react to events
+    Adapter          make a mismatched interface fit
+
+    Remember: problem first, pattern second.
